@@ -52,6 +52,9 @@ class CascaraMacosPackagingPlugin implements Plugin<Project> {
 
     @Override
     void apply(Project project) {
+
+        project.pluginManager.apply 'org.gradlex.java-module-packaging'
+
         // 1. Create the shared extension and apply common jpackage/jlink setup
         def sharedExt = project.extensions.create('cascaraPackaging', CascaraPackagingExtension)
         SharedPackagingSupport.configureCommon(project, sharedExt)
@@ -65,7 +68,9 @@ class CascaraMacosPackagingPlugin implements Plugin<Project> {
         macosExt.documentTypeRole.convention('Editor')
         macosExt.documentTypeExtension.convention('txt')
 
-
+        macosExt.icon.convention(
+            project.layout.projectDirectory.file('src/main/jpackage/macos/AppIcon.icns')
+        )
 
 
         def projectVersion = project.version?.toString()
@@ -76,42 +81,53 @@ class CascaraMacosPackagingPlugin implements Plugin<Project> {
 
 
 
-def fileFlagsProvider = project.provider {
-    def args = []
+        def fileFlagsProvider = project.provider {
+            def args = []
 
-    if (sharedExt.fileAssociations.isPresent()) {
-        def assoc = sharedExt.fileAssociations.get().asFile
-        if (assoc.exists()) {
-            args.add('--file-associations')
-            args.add(assoc.absolutePath)
+            if (sharedExt.fileAssociations.isPresent()) {
+                def assoc = sharedExt.fileAssociations.get().asFile
+                if (assoc.exists()) {
+                    args.add('--file-associations')
+                    args.add(assoc.absolutePath)
+                }
+            }
+
+            // if (sharedExt.icon.isPresent()) {
+            //     def iconFile = sharedExt.icon.get().asFile
+            //     if (iconFile.exists()) {
+            //         args.add('--icon')
+            //         args.add(iconFile.absolutePath)
+            //     }
+            // }
+
+            def resolvedIcon = macosExt.icon.isPresent() ? macosExt.icon.get().asFile : null
+            if ((resolvedIcon == null || !resolvedIcon.exists()) && sharedExt.icon.isPresent()) {
+                resolvedIcon = sharedExt.icon.get().asFile
+            }
+            if (resolvedIcon != null && resolvedIcon.exists()) {
+                args.add('--icon')
+                args.add(resolvedIcon.absolutePath)
+            }
+
+            return args
         }
-    }
 
-    if (sharedExt.icon.isPresent()) {
-        def iconFile = sharedExt.icon.get().asFile
-        if (iconFile.exists()) {
-            args.add('--icon')
-            args.add(iconFile.absolutePath)
+
+
+        jpkg.targetsWithOs('macos') { target ->
+            target.singleStepPackaging = true
+            target.packageTypes = ['app-image']
+            target.options.addAll(fileFlagsProvider)
+            target.options.addAll(
+                '--java-options', '-Dapple.laf.useScreenMenuBar=true',
+                '--java-options', '-Dcom.apple.macos.use-file-dialog-packages=true',
+                '--java-options', '-Djava.awt.headless=false',
+                '--java-options', '-Dcom.apple.eawt.CocoaComponent.CompatibilityMode=false',
+                '--java-options', '-Dglass.accessible.force=false',
+                '--java-options', '--enable-native-access=com.sun.jna',
+                '--java-options', '--add-reads=com.sun.jna=java.logging'
+            )
         }
-    }
-
-    return args
-}
-
-jpkg.targetsWithOs('macos') { target ->
-    target.singleStepPackaging = true
-    target.packageTypes = ['app-image']
-    target.options.addAll(fileFlagsProvider)
-    target.options.addAll(
-        '--java-options', '-Dapple.laf.useScreenMenuBar=true',
-        '--java-options', '-Dcom.apple.macos.use-file-dialog-packages=true',
-        '--java-options', '-Djava.awt.headless=false',
-        '--java-options', '-Dcom.apple.eawt.CocoaComponent.CompatibilityMode=false',
-        '--java-options', '-Dglass.accessible.force=false',
-        '--java-options', '--enable-native-access=com.sun.jna',
-        '--java-options', '--add-reads=com.sun.jna=java.logging'
-    )
-}
 
 
 

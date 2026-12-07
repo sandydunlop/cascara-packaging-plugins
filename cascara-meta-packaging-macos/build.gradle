@@ -33,8 +33,9 @@ gradlePlugin {
     vcsUrl = "https://github.com/qishr/cascara"
     plugins {
         sharedConventions {
-            id = "io.github.qishr.cascara-gradle-plugins.packaging.macos"
+            id = "io.github.qishr.cascara.packaging.macos"
             implementationClass = "io.github.qishr.cascara.meta.packaging.macos.CascaraMacosPackagingPlugin"
+            // TODO:
             displayName = "Cascara Shared Conventions"
             description = "Shared Gradle conventions for Cascara library and app modules"
             tags = ["cascara", "cascara-meta", "test-coverage", "test-logging", "jar-manifest", "configuration"]

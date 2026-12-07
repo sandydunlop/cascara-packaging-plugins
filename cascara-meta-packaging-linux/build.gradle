@@ -1,0 +1,44 @@
+plugins {
+    id "java"
+    id "groovy"
+    id "java-gradle-plugin"
+    id "com.gradle.plugin-publish" version "1.2.1"
+
+    id 'org.gradlex.java-module-packaging' version '1.3.1'
+}
+
+repositories {
+    gradlePluginPortal()
+    mavenLocal()
+    mavenCentral()
+}
+
+dependencies {
+    implementation ("org.gradlex:java-module-packaging:1.3.1")
+    implementation project(':cascara-meta-packaging')
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+}
+
+gradlePlugin {
+    website = "https://qishr.github.io/cascara/getting-started/building-from-source"
+    vcsUrl = "https://github.com/qishr/cascara"
+    plugins {
+        sharedConventions {
+            id = "io.github.qishr.cascara-gradle-plugins.packaging.linux"
+            implementationClass = "io.github.qishr.cascara.meta.packaging.linux.CascaraLinuxPackagingPlugin"
+            // TODO:
+            displayName = "Cascara Shared Conventions"
+            description = "Shared Gradle conventions for Cascara library and app modules"
+            tags = ["cascara", "cascara-meta", "test-coverage", "test-logging", "jar-manifest", "configuration"]
+        }
+    }
+}
